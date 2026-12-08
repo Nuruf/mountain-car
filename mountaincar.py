@@ -18,9 +18,13 @@ def run(
 
     # Create environment
     env = gym.make(
-        'MountainCar-v0',
-        render_mode='human' if render else None
+    'MountainCar-v0',
+    render_mode='human' if render else None
     )
+
+    if render:
+        env.unwrapped.screen_width = 400
+        env.unwrapped.screen_height = 300
 
     # NEW: fixed seeds for reproducibility
     rng = np.random.default_rng(seed)
@@ -119,28 +123,33 @@ def run(
         )
 
     # Save learning curve and final score
+
+    # Save separate results for training and testing
+    mode = 'training' if is_training else 'testing'
+
     plt.plot(mean_rewards)
     plt.xlabel('Episodes')
     plt.ylabel('Average reward')
-    plt.title('MountainCar Q-Learning')
-    plt.savefig('mountain_car.png')
+    plt.title(f'MountainCar Q-Learning - {mode.capitalize()}')
+    plt.savefig(f'mountain_car_{mode}.png')
     plt.close()
 
     final_score = np.mean(rewards_per_episode[-min(100, episodes):])
 
-    with open('mountain_car_score.txt', 'w') as f:
-        f.write(f'Average score over last 100 episodes: {final_score:.2f}')
+    with open(f'mountain_car_{mode}_score.txt', 'w') as f:
+        f.write(f'Average score: {final_score:.2f}')
 
-    print(f'Average score over last 100 episodes: {final_score:.2f}')
+    print(f'{mode.capitalize()} average score: {final_score:.2f}')
+
 
 
 if __name__ == '__main__':
 
-    # Train the agent
+    # Test Experiment 2
     run(
-        episodes=5000,
-        is_training=True,
-        render=False
+        episodes=10,
+        is_training=False,
+        render=True
     )
 
     # After training, uncomment these lines to test the saved Q-table
