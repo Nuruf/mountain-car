@@ -13,7 +13,9 @@ def run(
     learning_rate_a=0.9,
     discount_factor_g=0.9,
     epsilon_start=1.0,
-    seed=42
+    seed=42,
+    model_file='mountain_car.pkl',
+    results_name=None
 ):
 
     # Create environment
@@ -46,7 +48,7 @@ def run(
     if is_training:
         q = np.zeros((bins, bins, env.action_space.n))
     else:
-        with open('mountain_car.pkl', 'rb') as f:
+        with open(model_file, 'rb') as f:
             q = pickle.load(f)
 
     # Learning parameters
@@ -125,7 +127,9 @@ def run(
     # Save learning curve and final score
 
     # Save separate results for training and testing
-    mode = 'training' if is_training else 'testing'
+    mode = results_name if results_name else (
+        'training' if is_training else 'testing'
+    )
 
     plt.plot(mean_rewards)
     plt.xlabel('Episodes')
@@ -145,13 +149,16 @@ def run(
 
 if __name__ == '__main__':
 
-    # Test Experiment 2
+    # Test the 5000-episode model over 100 episodes
     run(
-        episodes=10,
+        episodes=100,
         is_training=False,
-        render=True
+        render=False,
+        #model_file='mountain_car_5000.pkl',
+        #results_name='experiment1_5000_test_100'
+        model_file='mountain_car_10000.pkl',
+        results_name='experiment2_10000_test_100'
     )
-
     # After training, uncomment these lines to test the saved Q-table
     # run(
     #     episodes=10,
