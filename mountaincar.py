@@ -148,15 +148,14 @@ def run(
 
 
 if __name__ == '__main__':
-
-    # Experiment 3C: Test the 30x30 model
+    # Experiment 4B: Test the 0.5 learning rate model
     run(
         episodes=100,
         is_training=False,
         render=False,
-        bins=30,
-        model_file='mountain_car_experiment3_bins30.pkl',
-        results_name='experiment3_bins30_test_100'
+        bins=20,
+        model_file='mountain_car_experiment4_lr05.pkl',
+        results_name='experiment4_lr05_test_100'
     )
 
     # After training, uncomment these lines to test the saved Q-table
