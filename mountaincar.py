@@ -113,7 +113,7 @@ def run(
 
     # Save Q-table after training
     if is_training:
-        with open('mountain_car.pkl', 'wb') as f:
+        with open(model_file, 'wb') as f:
             pickle.dump(q, f)
 
     # Calculate average reward over the last 100 episodes
@@ -149,16 +149,16 @@ def run(
 
 if __name__ == '__main__':
 
-    # Test the 5000-episode model over 100 episodes
+    # Experiment 3C: Test the 30x30 model
     run(
         episodes=100,
         is_training=False,
         render=False,
-        #model_file='mountain_car_5000.pkl',
-        #results_name='experiment1_5000_test_100'
-        model_file='mountain_car_10000.pkl',
-        results_name='experiment2_10000_test_100'
+        bins=30,
+        model_file='mountain_car_experiment3_bins30.pkl',
+        results_name='experiment3_bins30_test_100'
     )
+
     # After training, uncomment these lines to test the saved Q-table
     # run(
     #     episodes=10,
