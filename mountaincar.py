@@ -1,9 +1,24 @@
-
 import gymnasium as gym
 import numpy as np
 import matplotlib.pyplot as plt
 import pickle
 
+def evaluate_q(q, pos_space, vel_space, first_seed=500000, episodes=100):
+    """Validation: test a Q-table without learning and return the average reward."""
+    env = gym.make('MountainCar-v0')
+    last = len(pos_space) - 1
+    total = 0
+    for i in range(episodes):
+        state = env.reset(seed=first_seed + i)[0]
+        terminated = False
+        truncated = False
+        while not terminated and not truncated:
+            p = np.clip(np.digitize(state[0], pos_space), 0, last)
+            v = np.clip(np.digitize(state[1], vel_space), 0, last)
+            state, reward, terminated, truncated, _ = env.step(np.argmax(q[p, v, :]))
+            total += reward
+    env.close()
+    return total / episodes
 
 def run(
     episodes,
@@ -15,7 +30,8 @@ def run(
     epsilon_start=1.0,
     seed=42,
     model_file='mountain_car.pkl',
-    results_name=None
+    results_name=None,
+    checkpoint_every=0
 ):
     """
     Train or test a tabular Q-Learning agent in MountainCar-v0.
@@ -77,6 +93,9 @@ def run(
     epsilon_decay_rate = 2 / episodes
 
     rewards_per_episode = np.zeros(episodes)
+    # Best Q-table found so far.
+    best_q = None
+    best_score = -np.inf
 
     # 6. Run the requested number of episodes.
     for i in range(episodes):
@@ -144,13 +163,23 @@ def run(
         epsilon = max(epsilon - epsilon_decay_rate, 0)
 
         # Store the total reward collected during this episode.
-        rewards_per_episode[i] = rewards
+        rewards_per_episode[i] = rewards 
+        # Validate regularly and keep a copy of the best table.
+        if (is_training and checkpoint_every and i >= episodes // 4
+                and (i + 1) % checkpoint_every == 0):
+            score = evaluate_q(q, pos_space, vel_space)
+            if score > best_score:
+                best_score = score
+                best_q = q.copy()
 
     # Close the environment after all episodes are complete.
     env.close()
 
     # 7. Save the learned Q-table so it can be reused for testing.
     if is_training:
+        if best_q is not None:
+            q = best_q
+            print(f'Best validation score: {best_score:.2f}')
         with open(model_file, 'wb') as f:
             pickle.dump(q, f)
 
@@ -189,22 +218,25 @@ def run(
     print(f'{mode.capitalize()} average score: {final_score:.2f}')
 
 
-
 if __name__ == '__main__':
-    # This block runs only when this Python file is executed directly.
-    # Current configuration: evaluate the saved model trained with alpha = 0.5.
-    run(
-        episodes=100,
-        is_training=False,
-        render=False,
-        bins=20,
-        model_file='mountain_car_experiment4_lr05.pkl',
-        results_name='experiment4_lr05_test_100'
-    )
+    # Experiments 1 to 7 are already done: their results are saved in this folder.
+    # Experiment 5: gamma = 0.99 (10,000 episodes, 20 bins, alpha = 0.1)
+    # Experiment 6: 50 bins and 300,000 episodes
+    # Experiment 7: same training as 6, but keep the best Q-table
 
-    # After training, uncomment these lines to test the saved Q-table
-    # run(
-    #     episodes=10,
-    #     is_training=False,
-    #     render=True
-    # )
+    # Experiment 7: training (running this again takes a long time)
+    run(episodes=300000, is_training=True, render=False, bins=50,
+        learning_rate_a=0.1, discount_factor_g=0.99,
+        checkpoint_every=2000,
+        model_file='mountain_car_experiment7_best.pkl',
+        results_name='experiment7_best_training')
+
+    # Usual test
+    run(episodes=100, is_training=False, render=False, bins=50,
+        model_file='mountain_car_experiment7_best.pkl',
+        results_name='experiment7_best_test_100')
+
+    # Check on new starting positions
+    run(episodes=100, is_training=False, render=False, bins=50, seed=1000000,
+        model_file='mountain_car_experiment7_best.pkl',
+        results_name='experiment7_best_test_nouveaux_departs')
